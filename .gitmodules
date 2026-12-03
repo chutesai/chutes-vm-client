@@ -1,0 +1,6 @@
+[submodule "external/chutes-vm-sdk"]
+	path = external/chutes-vm-sdk
+	url = https://github.com/chutesai/chutes-vm-sdk.git
+[submodule "external/chutes-attest"]
+	path = external/chutes-attest
+	url = https://github.com/chutesai/chutes-attest.git

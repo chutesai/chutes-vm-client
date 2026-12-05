@@ -408,9 +408,8 @@ and the SHA-256 of its wheel: the four wheels in this bundle (the SDK,
 chutes-attest, dcap-qvl and the site marker) and their {pinned_count}
 dependencies, which pip downloads from PyPI (network access is needed). pip
 installs a file only if its SHA-256 matches, takes wheels only, and installs
-nothing that is not listed. Use the pip that comes with Python 3.12; do not
-upgrade it first, as this command was tested with that pip's
-`--require-hashes` behaviour.
+nothing that is not listed. Use the pip that comes with Python 3.12, without
+upgrading it.
 
 Before you install, check the archive's SHA-256 against the authenticated
 metadata at {SITE}/api/compute/cli/installation?client=program,
@@ -564,9 +563,10 @@ its provenance key, PEM SHA-256
 {vms["provenance_pem_sha256"]},
 and its L0 publisher key, {vms["l0_key_id"]} (the L0 is the host image that
 launches the guest VMs, signed by its publisher), with a policy that requires a
-transparency log, hardware-captured measurements and an independently
-reproduced image, and accepts no development build. They check the release
-receipt of a bare-metal job; Google Cloud jobs do not use them.
+transparency log and receipts stating hardware-captured measurements and an
+independent reproduction (both checked under the provenance key), and accepts
+no development build. They check the release receipt of a bare-metal job;
+Google Cloud jobs do not use them.
 
 The bundle carries no transport CA file of its own (BUILD.json's
 `bundled_transport_ca` is false). The SDK wheel pins the site catalog's public

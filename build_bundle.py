@@ -377,12 +377,11 @@ def readme(release, pinned_count):
     return f"""# Chutes program client for vms.chutes.ai
 
 Download this bundle from your Account page on vms.chutes.ai. It connects to
-the jobs you deploy there, on Google Cloud (AMD SEV-SNP or Intel TDX) or on the
-site's bare-metal machines, and verifies each machine first, with chutes-attest
-{attest["version"]}. It is installed for vms.chutes.ai: its commands use the
-client's `vms` profile without a flag, and it installs into its own
-environment. Install the wheels in this bundle, not packages of the same names
-from PyPI.
+the containers and VMs you deploy there, on Traditional Cloud and Chutes bare
+metal, and checks each machine first. It is installed for vms.chutes.ai: its
+commands use the client's `vms` profile without a flag, and it installs into
+its own environment. Install the wheels in this bundle, not packages of the
+same names from PyPI.
 
 ## Install (Linux x86-64, Python 3.12)
 
@@ -413,8 +412,8 @@ upgrading it.
 
 Before you install, check the archive's SHA-256 against the authenticated
 metadata at {SITE}/api/compute/cli/installation?client=program,
-then check its contents with SHA256SUMS. To update the client, download the
-new bundle and install it the same way.
+then check its contents with SHA256SUMS. Get each update from Account on this
+site and install it the same way.
 
 ## Use
 
@@ -515,9 +514,11 @@ trust file's base-image reference, and fresh hardware evidence, bound to the
 attested TLS key the website's connection names, against that base image's
 reference values. A Google Cloud reference may set a firmware floor: the
 firmware may then be any build Google endorses (checked under Google's pinned
-root) at or above it. The site's current catalog can raise that floor, or
-remove it so that the reference's exact values apply, but never lower it;
-Connect refuses when it cannot read that catalog.
+root) at or above it, and the reference values for that firmware must then
+match: on AMD SEV-SNP the firmware measurement and PCR0, on Intel TDX MRTD and
+RTMR0. The site's current catalog can raise that floor, or remove it so that
+the reference's exact values apply, but never lower it; Connect refuses when it
+cannot read that catalog.
 
 On Google Cloud AMD SEV-SNP the website also names the job's instance
 (project, zone and numeric instance id); the client checks that the vTPM quote

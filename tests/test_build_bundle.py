@@ -339,6 +339,17 @@ def test_the_readme_is_the_sites():
         assert value in flat
     assert f"chutes-attest {release['chutes_attest']['version']}" in flat
     assert "--upgrade" not in readme
+    # What it connects to, the firmware's reference values, updates.
+    assert (
+        "It connects to the containers and VMs you deploy there, on Traditional Cloud and Chutes "
+        "bare metal, and checks each machine first."
+    ) in flat
+    assert (
+        "on AMD SEV-SNP the firmware measurement and PCR0, on Intel TDX MRTD and RTMR0" in flat
+    )
+    assert "Get each update from Account on this site" in flat
+    for internal in ("sek8s", "tieriv", "Model-A", "website-dev", "reviewed bundle"):
+        assert internal not in readme
 
 
 def sdk_wheel(statements=None, publisher=b"publisher\n", policy=None):

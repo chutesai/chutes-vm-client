@@ -35,7 +35,7 @@ wheels from PyPI, each with its download URL and SHA-256.
 ## Install
 
 Download `chutes-vms-program-cli.zip` from your Account page on vms.chutes.ai.
-On Ubuntu 24.04 (x86-64), whose python3.12 package is CPython 3.12:
+On Ubuntu 24.04 (x86-64):
 
 ```sh
 sudo apt-get update
@@ -51,11 +51,10 @@ python3.12 -m venv "$HOME/.venvs/chutes-vms-program"
 
 Other Linux x86-64 systems need CPython 3.12 with its venv module and the same
 tools from their own packages. pip installs only the listed files, each only if
-its SHA-256 matches. Use the pip that comes with Python 3.12; do not upgrade it
-first, as this command was tested with that pip's `--require-hashes`
-behaviour. The client's command is
-`$HOME/.venvs/chutes-vms-program/bin/chutes`. The bundle's own README.md covers
-sign-in, trust files, `chutes connect` and `chutes ssh`.
+its SHA-256 matches. Use the pip that comes with Python 3.12, without upgrading
+it. The client's command is `$HOME/.venvs/chutes-vms-program/bin/chutes`. The
+bundle's own README.md covers sign-in, trust files, `chutes connect` and
+`chutes ssh`.
 
 ## Verify the download
 
@@ -78,10 +77,10 @@ BUILD.json names the SDK and chutes-attest commits.
 You need Linux x86-64, CPython 3.12 with its `venv` module, git, make, and
 HTTPS access to github.com (the clone and its submodules) and
 files.pythonhosted.org (the pinned inputs).
-The rebuild is byte for byte with CPython 3.12 on stock zlib 1.3.x: the SDK and
+The rebuild is byte for byte with CPython 3.12 on stock zlib 1.3.x, such as
+Ubuntu 24.04's python3.12 or python-build-standalone 3.12.14: the SDK and
 chutes-attest wheels it builds are deflate output, and zlib-ng gives other
-bytes. It was reproduced with Ubuntu 24.04's python3.12 and
-python-build-standalone 3.12.14.
+bytes.
 
 ```sh
 git clone --recursive https://github.com/chutesai/chutes-vm-client
@@ -141,55 +140,41 @@ the pip it ships are not pinned.
 
 ## Update the pins
 
-To move to a new SDK or chutes-attest commit, check it out in its submodule
-(`git -C external/chutes-attest fetch origin` and
-`git -C external/chutes-attest checkout <commit>`), set its `commit` in
-release.json (for chutes-attest also `source_date_epoch`, the commit's time:
-`git -C external/chutes-attest log -1 --format=%ct`) and, when its version
-changes, its `version` and `wheel` (the recipe requires the pinned wheel file
-name), commit the submodule and release.json together (the recipe reads the
-commit HEAD records), then run `make bundle`. The
-recipe stops at a wheel whose name or SHA-256 differs from the pin and prints
-the one it built; check the change and pin that value. When the new commits
-need other dependency versions, the offline install stops with pip naming the
-missing requirement, or build_bundle.py names the distributions that differ
-from the pins: pin their PyPI wheels, with URL and SHA-256, in
-`runtime_wheels`.
+To move to a new SDK or chutes-attest commit:
+
+1. Check it out in its submodule, for example
+   `git -C external/chutes-attest fetch origin` and
+   `git -C external/chutes-attest checkout <commit>`.
+2. Set its `commit` in release.json; for chutes-attest also
+   `source_date_epoch`, the commit's time
+   (`git -C external/chutes-attest log -1 --format=%ct`). When its version
+   changes, also set `version` and `wheel`.
+3. Commit the submodule and release.json together: the recipe reads the
+   commits HEAD records.
+4. Run `make bundle`. It stops at a wheel whose name or SHA-256 differs from
+   the pin and prints the one it built; check the change and pin that value.
+
+When the new commits need other dependency versions, the offline install stops
+with pip naming the missing requirement, or build_bundle.py names the
+distributions that differ from the pins: pin their PyPI wheels, with URL and
+SHA-256, in `runtime_wheels`.
 
 ## What the client checks
 
 Before `chutes connect` or `chutes ssh` sends a key or opens a WireGuard
-tunnel, the client verifies the machine with chutes-attest: fresh AMD SEV-SNP
-or Intel TDX evidence bound to the attested TLS key, checked against the
-reference values of the base image named in the trust file `chutes trust save`
-wrote when you reviewed the deployment (on Google Cloud, at or above the
-reference's firmware floor). On Google Cloud AMD SEV-SNP it also checks that
-the vTPM quote is signed by Google's key for the instance. On Google Cloud
-Intel TDX it checks the Chutes validator's signed statement naming the
-instance, and then Google's provenance of that instance: the quote's MR_OWNER
-is the SHA-384 of the instance's PZID, and Google's host registry lists the
-quote's host in the instance's region. On bare metal it checks the job's
-release receipt. It then requires a fresh runtime statement, signed by the
-attested agent key, to match the launch record in the trust file: owner, job,
-placement, container image digest and code hash. Any failure stops the
-connection.
-
-A pass relies on the site keys built into the SDK wheel (the catalog publisher
-key and the release-receipt anchors), on the launch record and base image the
-site named when you saved the trust file, on AMD's or Intel's attestation
-roots and, on Google Cloud, on Google's keys and host registry. The bundle's
-README.md describes the checks in full, and
-[chutesai/chutes-vm-sdk](https://github.com/chutesai/chutes-vm-sdk) holds the
-code.
+tunnel, the client verifies the machine with chutes-attest against the trust
+file `chutes trust save` wrote at review. The bundle's README.md and
+[chutesai/chutes-vm-sdk](https://github.com/chutesai/chutes-vm-sdk#verification)
+describe the checks and what a pass relies on.
 
 ## Check the runtime bundle pin
 
-For encrypted container images (`chutes image upload`), the Chutes validator
-adds one layer to your image: the Chutes runtime bundle. The client pins that
-layer in `chutes/entrypoint/runtime_bundle_pins.json` inside the SDK wheel and
-refuses to upload or unlock an image whose final manifest or configuration
-adds anything else. The pin the client carries is the `vms` entry of that
-file:
+The Chutes validator adds one layer, the Chutes runtime bundle, to every
+container image it runs. For encrypted images the client pins that layer in
+`chutes/entrypoint/runtime_bundle_pins.json` inside the SDK wheel:
+`chutes image upload` and `chutes image unlock` refuse an image whose final
+manifest or configuration adds anything else. The pin the client carries is
+the `vms` entry of that file:
 
 ```sh
 unzip -p chutes-vms-program-cli/chutes-*-py3-none-any.whl \
@@ -210,16 +195,8 @@ make -s runtime-pin | jq -S .
 ```
 
 `make runtime-bundle` builds the runtime wheel into `out/runtime-wheel/`, then
-the bundle twice into `out/runtime-bundle/`. make-bundle.py can also be run
-directly; it reads the runtime wheel from `out/runtime-wheel/`:
-
-```sh
-make runtime-wheel
-python3 runtime-bundle/make-bundle.py build --output DIR
-python3 runtime-bundle/make-bundle.py pin --bundle DIR/chutes-runtime.tar
-```
-
-The printed pin must equal the client's `vms` entry.
+the bundle twice into `out/runtime-bundle/`. The printed pin must equal the
+client's `vms` entry.
 
 ## Layout
 

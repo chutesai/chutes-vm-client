@@ -3,30 +3,10 @@
     python3.12 recipe.py bundle --work DIR --out DIR [--cache DIR]
     python3.12 recipe.py compare ZIP ZIP
 
-``bundle`` fetches the inputs release.json pins from PyPI (the runtime wheels,
-dcap-qvl and the two build tools) and checks each one's SHA-256. The SDK and
-chutes-attest sources are the git submodules ``external/chutes-vm-sdk`` and
-``external/chutes-attest``: this checkout's HEAD must record each at the commit
-release.json pins, and the submodule must hold that commit (``git submodule
-update --init``). Each source tree is ``git archive`` of that commit. It then
-builds, in the new directory ``--work``:
-
-1. the SDK wheel, with the SDK's own scripts/build_wheel.py in a virtual
-   environment holding only the pinned setuptools;
-2. the chutes-attest wheel, with the pinned poetry-core and SOURCE_DATE_EPOCH
-   from release.json, which must be the commit's time (the date of every file
-   ``git archive`` writes);
-3. the program environment: a CPython 3.12 virtual environment with the
-   bundle's four wheels installed offline from the pinned wheels, then
-   ``pip check``;
-4. the bundle and its descriptor in ``--out`` (build_bundle.py).
-
-Both wheels must match their pinned SHA-256. Downloads come only from the URLs
-in release.json; pip never reads an index. The cache keeps verified downloads;
-a cached file is checked again before each use.
-
-``compare`` prints the SHA-256 and size of two bundles and, when they differ,
-the members that differ; it exits 1 then.
+``bundle`` builds from the pinned downloads and the submodules' pinned commits,
+as README.md ("Rebuild and compare") describes; ``compare`` prints the SHA-256
+and size of two bundles and the members that differ, and exits 1 when they
+differ.
 """
 
 import argparse

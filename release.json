@@ -4,10 +4,10 @@
   "platform": "linux-x86_64",
   "sdk": {
     "repository": "https://github.com/chutesai/chutes-vm-sdk",
-    "commit": "729962f044da771d2a6def3090a2b52f077c6712",
+    "commit": "e5a4c5b0702ea8332c78ca62691f0b72e70b01bf",
     "version": "0.7.1+vms.1",
     "wheel": "chutes-0.7.1+vms.1-py3-none-any.whl",
-    "sha256": "2d3ad2b1b5d778afb6d8e5bdd4d7ba5e58a12a57694bf6d851c7124b825904e4",
+    "sha256": "952f2cf1ff7e9bfae339dac33f73cb416acbb2363157ddd4cc8b7607cbc689d9",
     "capabilities": [
       "owner-vm/v2",
       "pool-receipt-log/v1",
@@ -17,7 +17,8 @@
       "encrypted-images/v1",
       "tdx-vm-endpoint/v1",
       "owner-volume-keys/v1",
-      "key-vault-volumes/v1"
+      "key-vault-volumes/v1",
+      "runtime-events/v1"
     ],
     "build_tool": {
       "filename": "setuptools-84.0.0-py3-none-any.whl",
@@ -27,11 +28,11 @@
   },
   "chutes_attest": {
     "repository": "https://github.com/chutesai/chutes-attest",
-    "commit": "68b8c85979fdb11b3ae6ed6123fee9a864116ed2",
-    "version": "0.8.5",
-    "source_date_epoch": 1795554900,
-    "wheel": "chutes_attest-0.8.5-py3-none-any.whl",
-    "sha256": "7c235fec4a619afd3641829a7a1132a647f8d16021180c752c1cd04db0925434",
+    "commit": "fad598f261c03c30e8add09e9eb909c9251fbc17",
+    "version": "0.9.0",
+    "source_date_epoch": 1796957392,
+    "wheel": "chutes_attest-0.9.0-py3-none-any.whl",
+    "sha256": "4cdee4156d2c16f2a4beed258821830e5995bf46829e7c3dcf0a70a8376f5c18",
     "build_tool": {
       "filename": "poetry_core-2.4.1-py3-none-any.whl",
       "url": "https://files.pythonhosted.org/packages/50/36/e0703d73bc9f89b95014173c9c7754816630a3282f2727637de5b076e5e4/poetry_core-2.4.1-py3-none-any.whl",

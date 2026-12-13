@@ -1,9 +1,10 @@
 # chutes-vm-client
 
-This repository rebuilds the program client (the `chutes` CLI bundle
-vms.chutes.ai serves, with the verifier), `chutes-vms-program-cli.zip`, from
-public sources. Anyone can run the build and compare its output with the
-download byte for byte.
+This repository builds the vms.chutes.ai client from public sources: the
+program bundle the site serves, `chutes-vms-program-cli.zip` (the `chutes` CLI
+with the verifier), and the self-contained archives `install.sh` installs,
+which carry the same client with its own Python. Anyone can run the build and
+compare its output with a download byte for byte.
 
 The bundle holds four wheels, the requirements file that installs them, its
 own README, the build record and the checksums:
@@ -33,6 +34,38 @@ and pins every downloaded input: dcap-qvl, the two build tools and the runtime
 wheels from PyPI, each with its download URL and SHA-256.
 
 ## Install
+
+```sh
+curl -fsSL https://vms.chutes.ai/install.sh | sh
+```
+
+This installs the `vms` command on Linux x86-64 or arm64 with glibc 2.34 or
+later (Ubuntu 22.04, Debian 12, Fedora 36, RHEL 9 and later) and on macOS on
+Apple silicon, with no system packages and no sudo. [install.sh](install.sh)
+is the file the site serves. It:
+
+1. picks this platform's archive from this repository's GitHub release,
+   `chutes-vms-<version>-<target>.tar.gz`;
+2. checks its SHA-256 against the value install.sh pins for that release, and
+   stops before anything in it runs when they differ;
+3. unpacks it into `~/.chutes-vms` and links `~/.local/bin/vms`, and
+   `~/.local/bin/chutes` (the client's earlier name, which the site's pages
+   use in commands) unless another program has that name, adding that
+   directory to PATH in the shell's startup file when it is missing (unless
+   `--no-modify-path`);
+4. runs `vms doctor`.
+
+Run again, it keeps an installed release and repairs the link (`--force`
+downloads it again). `sh -s -- --uninstall` removes the archive, the link and
+the PATH line, and keeps `~/.chutes` (trust files, keys and sign-in).
+`CHUTES_VMS_INSTALL_DIR` and `CHUTES_VMS_BIN_DIR` move the two directories,
+and `CHUTES_VMS_DOWNLOAD` takes the archive from another https:// URL or a
+local directory; the pinned SHA-256 is checked all the same. install.sh never
+replaces a `vms` or `chutes` file it did not link: it stops for `vms`, and
+leaves another program's `chutes` in place (the client is then
+`~/.chutes-vms/current/bin/chutes`, or `vms`).
+
+### From the program bundle
 
 Download `chutes-vms-program-cli.zip` from your Account page on vms.chutes.ai.
 On Ubuntu 24.04 (x86-64):
@@ -76,6 +109,39 @@ stat -c %s chutes-vms-program-cli.zip
 Inside the bundle, `sha256sum --check SHA256SUMS` checks every file, and
 BUILD.json names the SDK and chutes-attest commits.
 
+### Releases
+
+A release is a GitHub release of this repository, tagged `v<version>`
+(standalone.json's `version`). It holds the program bundle and its
+descriptor, the self-contained archive of each platform, install.sh and
+SHA256SUMS. `.github/workflows/release.yml` makes it from the tag:
+
+1. `make release-repro`: the whole release built twice in new directories,
+   every file compared byte for byte;
+2. install.sh's pins checked against those archives;
+3. on a runner of each platform (Linux x86-64, Linux arm64, macOS on Apple
+   silicon), install.sh installs that platform's archive from the built
+   files, the archive's client is run (`standalone.py check`, `vms doctor`)
+   and install.sh uninstalls it;
+4. a GitHub build provenance attestation for every file: an in-toto SLSA
+   statement naming this repository, the commit, the tag and the workflow,
+   signed with a Sigstore certificate for the workflow run and logged in the
+   public Rekor transparency log;
+5. a draft release with the files and their SHA-256. A draft is not public;
+   a maintainer publishes it.
+
+Check a download against SHA256SUMS, or against its attestation (with the
+GitHub CLI):
+
+```sh
+sha256sum --check --ignore-missing SHA256SUMS
+gh attestation verify chutes-vms-0.7.1-vms.3-linux-x86_64.tar.gz --repo chutesai/chutes-vm-client \
+  --signer-workflow chutesai/chutes-vm-client/.github/workflows/release.yml
+```
+
+`--source-ref refs/tags/v0.7.1-vms.3` also requires the tag. The build is
+byte for byte, so `make release` at the tag's commit gives the same files.
+
 ## Rebuild and compare
 
 You need Linux x86-64, CPython 3.12 with its `venv` module, git, make, and
@@ -102,6 +168,11 @@ the zip fields that differ). Other targets:
 - `make bundle` writes `out/chutes-vms-program-cli.zip` and its descriptor
   `out/chutes-vms-program-cli.json`, the metadata the site serves with it.
 - `make repro` builds twice in new directories and compares the results.
+- `make release` writes a release's files into `out/release`: the bundle and
+  its descriptor, every platform's self-contained archive, install.sh and
+  SHA256SUMS.
+- `make release-repro` makes the release twice in new directories and
+  compares every file.
 - `make test` runs the unit tests.
 
 Set `PYTHON=/path/to/python3.12` to choose the interpreter.
@@ -163,6 +234,52 @@ with pip naming the missing requirement, or build_bundle.py names the
 distributions that differ from the pins: pin their PyPI wheels, with URL and
 SHA-256, in `runtime_wheels`.
 
+## Self-contained archives
+
+`make release` runs [standalone.py](standalone.py) after the bundle. For each
+target [standalone.json](standalone.json) names, it writes
+`chutes-vms-<version>-<target>.tar.gz`, one directory holding:
+
+| Path | Contents |
+|---|---|
+| `bin/vms`, `bin/chutes` | POSIX sh launchers: the client's command (`chutes.cli`), run with the archive's Python and `-I`, so no Python variable or user site-packages from the environment applies |
+| `python/` | CPython 3.12 from [python-build-standalone](https://github.com/astral-sh/python-build-standalone) (`install_only_stripped`), without its pip; its site-packages holds the client |
+| `BUILD.json` | The Python build, the program bundle's SHA-256, the SDK and chutes-attest commits, and every package with the SHA-256 of its wheel |
+| `README.md` | What the archive is |
+
+standalone.py:
+
+- reads the program bundle's four wheels, checked against its SHA256SUMS,
+  requirements.txt and release.json;
+- takes the runtime wheels release.json pins; for Linux arm64 and macOS on
+  Apple silicon, standalone.json pins a wheel of the same distribution and
+  version for each x86-64 binary wheel, and the Python build of that platform;
+  every download is checked against its SHA-256;
+- unpacks each wheel into site-packages itself (no pip runs): every file is
+  checked against the wheel's RECORD, a `.data` directory may hold only
+  purelib and platlib files, and no two wheels may write the same path;
+- checks, for that platform's environment markers, that every requirement of
+  every package is installed at an allowed version (what `pip check` checks);
+- writes a gzip-compressed POSIX tar: members in name order, owner 0, modes
+  0755 or 0644, the time standalone.json pins, and a gzip header with no name
+  and time 0. The same inputs give the same bytes for every platform, built
+  on Linux x86-64;
+- runs the archive of the host's platform: `bin/vms --help`, `bin/chutes
+  --help`, the distributions against BUILD.json, the vms profile as
+  build_bundle.py checks it, and the binary modules' imports
+  (`standalone.py check`).
+
+The archives need glibc 2.34 or later on Linux (the newest manylinux tag of a
+pinned wheel); install.sh pins that floor too.
+
+To move to a new Python build, set each target's `python` in standalone.json
+(file name, URL and SHA-256 from its python-build-standalone release). When
+release.json's runtime wheels change, pin the matching platform wheels:
+standalone.py names the distributions that are missing or at other versions.
+Then `make release` and `make install-pins`, which writes the new version,
+glibc floor and SHA-256 values into install.sh, and commit install.sh with the
+pins.
+
 ## What the client checks
 
 Before `chutes connect` or `chutes ssh` sends a key or opens a WireGuard
@@ -206,14 +323,18 @@ client's `vms` entry.
 
 | Path | Contents |
 |---|---|
-| `release.json` | Every pinned input |
+| `release.json` | Every pinned input of the bundle |
+| `standalone.json` | The release version, and each platform's Python build and platform wheels |
 | `external/` | The SDK and chutes-attest submodules (`.gitmodules`) |
 | `build_bundle.py` | Checks the inputs and writes the bundle and its descriptor |
 | `recipe.py` | Fetches and builds the inputs, then runs build_bundle.py; compares two bundles |
-| `Makefile` | `bundle`, `repro`, `verify`, `test` |
+| `standalone.py` | Writes and checks the self-contained archives, SHA256SUMS and install.sh's pins |
+| `install.sh` | The installer vms.chutes.ai serves |
+| `Makefile` | `bundle`, `repro`, `verify`, `release`, `release-repro`, `install-pins`, `test` |
 | `requirements-test.txt` | The test runner, pinned by URL and SHA-256 |
 | `tests/` | Unit tests; offline |
 | `.github/workflows/ci.yml` | Runs `make test` |
+| `.github/workflows/release.yml` | Builds, checks and attests a release from its tag and makes it a draft |
 
 ## Licence
 

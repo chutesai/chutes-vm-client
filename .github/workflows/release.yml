@@ -1,0 +1,147 @@
+# On a release tag v<version> (standalone.json's version): the release files built twice from the
+# pinned sources in a checkout with its submodules (make release-repro: every file must be byte for
+# byte equal), install.sh's pins checked against the archives, each self-contained archive installed
+# by install.sh and run on its own platform (Linux x86-64, Linux arm64, macOS on Apple silicon), a
+# GitHub build provenance attestation for every file (an in-toto SLSA statement signed with a
+# Sigstore certificate for this run and logged in the public Rekor transparency log), and a DRAFT
+# GitHub release holding the files and SHA256SUMS. A draft is not public until a maintainer
+# publishes it. Run by hand (workflow_dispatch), it builds and runs the archives only.
+# Adding a platform: a target in standalone.json (its Python and platform wheels), then a matrix
+# entry in the run job with a runner of that platform.
+# The actions are pinned by commit (git ls-remote https://github.com/actions/<name> refs/tags/<tag>):
+# 3d3c42e5... is actions/checkout v7.0.1, cf430e03... actions/upload-artifact v7.0.2, 9000827c...
+# actions/download-artifact v8.0.2, 4d101475... actions/attest-build-provenance v4.2.2.
+name: release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+      - name: The tag names standalone.json's version
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(python3.12 -c 'import json; print(json.load(open("standalone.json"))["version"])')
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "the tag $GITHUB_REF_NAME is not v$version (standalone.json)" >&2
+            exit 1
+          fi
+      - run: python3.12 --version
+      - run: make release-repro PYTHON=python3.12
+      - run: python3.12 standalone.py pins --install-sh install.sh --check out/release-a
+      - name: SHA-256 of the release files
+        run: |
+          cd out/release-a
+          sha256sum --check SHA256SUMS
+          {
+            echo '### Release files (SHA256SUMS)'
+            sed 's/^/    /' SHA256SUMS
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: release
+          path: out/release-a/
+          if-no-files-found: error
+          retention-days: 7
+
+  run:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux-x86_64
+            runner: ubuntu-24.04
+          - target: linux-aarch64
+            runner: ubuntu-24.04-arm
+          - target: macos-arm64
+            runner: macos-15
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: release
+          path: release
+      - name: install.sh from the built files, the client, uninstall
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          export HOME="$RUNNER_TEMP/home" CHUTES_VMS_DOWNLOAD="$PWD/release"
+          mkdir -p "$HOME"
+          sh release/install.sh
+          python="$HOME/.chutes-vms/current/python/bin/python3.12"
+          "$HOME/.local/bin/vms" --help
+          "$python" -I standalone.py check --archive "release/chutes-vms-$("$python" -I -c 'import json; print(json.load(open("standalone.json"))["version"])')-$TARGET.tar.gz" --work "$RUNNER_TEMP/check"
+          # Not signed in, so doctor exits 1; its client, Python, verifier and site checks must pass.
+          "$HOME/.local/bin/vms" doctor --json > doctor.json || true
+          "$python" -I -c 'import json, sys; d = json.load(open("doctor.json")); s = {c["name"]: c["status"] for c in d["checks"]}; print(s); sys.exit(0 if all(s[n] == "ok" for n in ("client", "python", "verifier", "site", "reachable")) else 1)'
+          sh release/install.sh
+          sh release/install.sh --uninstall
+          test ! -e "$HOME/.chutes-vms" && test ! -e "$HOME/.local/bin/vms"
+
+  release:
+    needs: [build, run]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: release
+          path: release
+      - run: cd release && sha256sum --check SHA256SUMS
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
+        with:
+          subject-path: release/*
+      - name: The draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          {
+            echo "Install the vms command (Linux x86-64 or arm64 with glibc 2.34 or later, macOS on Apple silicon):"
+            echo
+            echo '```sh'
+            echo 'curl -fsSL https://vms.chutes.ai/install.sh | sh'
+            echo '```'
+            echo
+            echo "install.sh checks the archive's SHA-256 against the value it pins before anything in it runs."
+            echo "Built from $GITHUB_SHA by this repository's release workflow, twice, byte for byte equal."
+            echo
+            echo "SHA256SUMS:"
+            echo
+            echo '```'
+            cat release/SHA256SUMS
+            echo '```'
+            echo
+            echo "Check a download: \`sha256sum --check SHA256SUMS\`, and"
+            echo "\`gh attestation verify FILE --repo $GITHUB_REPOSITORY --signer-workflow $GITHUB_REPOSITORY/.github/workflows/release.yml\`."
+          } > notes.md
+          if state=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [ "$state" != true ]; then
+              echo "the release $TAG is published; it is not changed" >&2
+              exit 1
+            fi
+            gh release upload "$TAG" release/* --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$TAG" --notes-file notes.md --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" release/* --draft --verify-tag --title "chutes-vms $TAG" \
+              --notes-file notes.md --repo "$GITHUB_REPOSITORY"
+          fi

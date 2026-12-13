@@ -425,12 +425,15 @@ environment variable or extra flag is needed to reach vms.chutes.ai:
 
 ```sh
 "{VENV}/bin/chutes" auth login
+"{VENV}/bin/chutes" run ubuntu-24.04
+"{VENV}/bin/chutes" ps
 "{VENV}/bin/chutes" trust save --review REVIEW_ID
 "{VENV}/bin/chutes" connect --job JOB_UUID \\
   --trust-file ~/.chutes/trust/JOB_UUID.json
 "{VENV}/bin/chutes" ssh --job JOB_UUID \\
   --trust-file ~/.chutes/trust/JOB_UUID.json
 "{VENV}/bin/chutes" connect --iface chutes0 --down
+"{VENV}/bin/chutes" rm CONTAINER_ID --yes
 "{VENV}/bin/chutes" auth logout
 ```
 
@@ -442,18 +445,32 @@ every command. The marker holds no code, no address and no key: it only names
 one of the profiles built into the client. Trust files and owner-VM state
 record the profile they were saved under and are used only under it.
 
-`auth login` prints a short code and the site's approval page: compare the
-code with your terminal and approve it there, signed in with your Chutes
-account. Add `--no-browser` for a terminal without a browser. The credential
-is connection-only and expires with the approving browser session. It is kept
-in ~/.chutes/profiles/vms.json (mode 0700 directory, mode 0600 file), and
-`auth logout` revokes and removes it. Run the CLI as your regular user, never
+`auth login` makes a vms API key for this computer: it prints a short code
+and the site's approval page; compare the code with your terminal and approve
+it there, signed in with your Chutes account (`--scope`, `--expires-days` and
+`--label` choose the key's scopes, lifetime and name; the default is the
+compute scope for 30 days). Add `--no-browser` for a terminal without a
+browser. The key is kept in ~/.chutes/profiles/vms.api-key.json (mode 0700
+directory, mode 0600 file) and printed nowhere, and `auth logout` revokes and
+removes it. A key made on the Account page works the same from the
+`CHUTES_VMS_API_KEY` environment variable, which is used first. `auth login
+--pairing` makes the earlier connection-only credential instead, which
+expires with the approving browser session and serves `trust save`, `connect`
+and `ssh` only. Run the CLI as your regular user, never
 with sudo; it invokes sudo itself for wg-quick, and if your account needs a
 password for sudo, sudo asks for it in the terminal at the tunnel step. Use one
 tunnel at a time.
 
-Run `chutes trust save` when you review a deployment, before you deploy it
-(the review shows its id); it prints the trust file it wrote, named after the
+`chutes run IMAGE|OS` makes a container in one command: it reviews the
+configuration on the cheapest offer (or the one `--where`, `--tee`,
+`--region` or `--offer` names; `chutes offers` lists them), saves the review's
+trust file, launches, waits until the container runs and verifies it once.
+It accepts the reviewed price and base-image policy without asking and names
+both in its result; `--policy-sha256` pins a Traditional Cloud offer's policy.
+`chutes ps`, `get`, `wait`, `stop`, `start`, `rm` and `verify` manage what it
+made, and `chutes vm create` makes and unlocks an owner VM. For a deployment
+you review on the site, run `chutes trust save` before you deploy it (the
+review shows its id); it prints the trust file it wrote, named after the
 job's id. With this profile, `chutes connect` and `chutes ssh` use the
 profile's own SSH key, ~/.chutes/profiles/vms.ssh-ed25519, created on first
 use: the first of them adds its public key to the job over the attested
@@ -473,20 +490,25 @@ ssh -i ~/.chutes/profiles/vms.ssh-ed25519 -o IdentitiesOnly=yes -p 2202 \\
 The same command is also installed as `{VENV}/bin/vms`. Every command
 takes `--json`: standard output then carries one JSON result document, text
 for people goes to standard error, and a failure's error object (its `code`,
-`message`, `retryable`, `http_status` and `exit_code`) is the last line of
-standard error. Exit codes name the kind of failure: 2 usage, 3 not signed in,
+`message`, `retryable`, `http_status`, `exit_code`, `request_id` and
+`details`) is the last line of standard error. Exit codes name the kind of
+failure: 2 usage, 3 no usable key,
 4 not permitted, 5 not found, 6 conflict, 7 funds, 8 wait timed out, 9 no
 capacity, 10 verification failed, 11 rate limited, 12 platform or network
 error, 1 any other. No prompt waits when a flag gives its answer: `--yes` (or
 `CHUTES_VMS_YES=1`) for confirmations, `--passphrase-file` or
 `--passphrase-fd` for passphrases, `--phrase-file` or `--phrase-out` for
 phrases; without a terminal and without the flag a command exits 2 at once.
-A rate-limited read is sent again after the site's Retry-After, within
+Creates and changes take `--idempotency-key` (a new one is made otherwise and
+named in the result): the same command with the same key returns the first
+result. A rate-limited read is sent again after the site's Retry-After, within
 `CHUTES_VMS_RETRY_WAIT` seconds (300 by default). `chutes doctor` checks
-this computer first; verification stays on for every connection:
+this computer first; verification stays on for every container it makes and
+every connection:
 
 ```sh
 "{VENV}/bin/chutes" doctor --json
+"{VENV}/bin/chutes" run alpine-3.24 --json
 "{VENV}/bin/chutes" volume list --json
 ```
 

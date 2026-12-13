@@ -86,10 +86,11 @@ Other Linux x86-64 systems need CPython 3.12 with its venv module and the same
 tools from their own packages. pip installs only the listed files, each only if
 its SHA-256 matches. Use the pip that comes with Python 3.12, without upgrading
 it. The client's command is `$HOME/.venvs/chutes-vms-program/bin/chutes`, also
-installed as `vms`. The bundle's own README.md covers sign-in, trust files,
-`chutes connect`, `chutes ssh` and the contract for scripts and agents (every
-command takes `--json`, exit codes name the kind of failure, and no prompt
-waits when a flag gives its answer), which
+installed as `vms`. The bundle's own README.md covers sign-in (a vms API key
+by device login, or `CHUTES_VMS_API_KEY`), `chutes run` (a verified container
+in one command), trust files, `chutes connect`, `chutes ssh` and the contract
+for scripts and agents (every command takes `--json`, exit codes name the kind
+of failure, and no prompt waits when a flag gives its answer), which
 [chutesai/chutes-vm-sdk's docs/agents.md](https://github.com/chutesai/chutes-vm-sdk/blob/main/docs/agents.md)
 describes in full. `chutes doctor` checks the computer first.
 

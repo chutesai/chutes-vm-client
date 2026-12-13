@@ -313,12 +313,16 @@ def test_the_readme_is_the_sites():
     ]
     assert commands == [
         f"{COMMAND} auth login",
+        f"{COMMAND} run ubuntu-24.04",
+        f"{COMMAND} ps",
         f"{COMMAND} trust save --review REVIEW_ID",
         f"{COMMAND} connect --job JOB_UUID --trust-file ~/.chutes/trust/JOB_UUID.json",
         f"{COMMAND} ssh --job JOB_UUID --trust-file ~/.chutes/trust/JOB_UUID.json",
         f"{COMMAND} connect --iface chutes0 --down",
+        f"{COMMAND} rm CONTAINER_ID --yes",
         f"{COMMAND} auth logout",
         f"{COMMAND} doctor --json",
+        f"{COMMAND} run alpine-3.24 --json",
         f"{COMMAND} volume list --json",
         f"{COMMAND} vm image import ./disk.img --name my-image",
     ]

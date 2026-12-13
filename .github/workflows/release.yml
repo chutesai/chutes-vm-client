@@ -86,9 +86,9 @@ jobs:
           python="$HOME/.chutes-vms/current/python/bin/python3.12"
           "$HOME/.local/bin/vms" --help
           "$python" -I standalone.py check --archive "release/chutes-vms-$("$python" -I -c 'import json; print(json.load(open("standalone.json"))["version"])')-$TARGET.tar.gz" --work "$RUNNER_TEMP/check"
-          # Not signed in, so doctor exits 1; its client, Python, verifier and site checks must pass.
+          # Not signed in, so doctor exits 1; its client, Python, verifier, tunnel (vms-tunnel runs) and site checks must pass.
           "$HOME/.local/bin/vms" doctor --json > doctor.json || true
-          "$python" -I -c 'import json, sys; d = json.load(open("doctor.json")); s = {c["name"]: c["status"] for c in d["checks"]}; print(s); sys.exit(0 if all(s[n] == "ok" for n in ("client", "python", "verifier", "site", "reachable")) else 1)'
+          "$python" -I -c 'import json, sys; d = json.load(open("doctor.json")); s = {c["name"]: c["status"] for c in d["checks"]}; print(s); sys.exit(0 if all(s[n] == "ok" for n in ("client", "python", "verifier", "tunnel", "site", "reachable")) else 1)'
           sh release/install.sh
           sh release/install.sh --uninstall
           test ! -e "$HOME/.chutes-vms" && test ! -e "$HOME/.local/bin/vms"

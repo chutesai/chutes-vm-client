@@ -327,6 +327,8 @@ def test_the_readme_is_the_sites():
         f"{COMMAND} vm image import ./disk.img --name my-image",
     ]
     assert "`$HOME/.venvs/chutes-vms-program/bin/vms`" in flat
+    # The bundle has no vms-tunnel: exec, cp and logs point to the self-contained client.
+    assert "need the self-contained client (`curl -fsSL https://vms.chutes.ai/install.sh | sh`)" in flat
     assert "The SDK's docs/agents.md describes the result and error objects" in flat
     # For coding agents: the MCP server, the skill and the docs offline.
     assert 'claude mcp add vms -- "$HOME/.venvs/chutes-vms-program/bin/vms" mcp' in flat

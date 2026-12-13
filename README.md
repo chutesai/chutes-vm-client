@@ -41,8 +41,11 @@ curl -fsSL https://vms.chutes.ai/install.sh | sh
 
 This installs the `vms` command on Linux x86-64 or arm64 with glibc 2.34 or
 later (Ubuntu 22.04, Debian 12, Fedora 36, RHEL 9 and later) and on macOS on
-Apple silicon, with no system packages and no sudo. [install.sh](install.sh)
-is the file the site serves. It:
+Apple silicon, with no system packages and no sudo. `vms exec`, `vms cp`,
+`vms logs` and `chutes ssh` also run OpenSSH's `ssh` client (Debian and Ubuntu:
+`openssh-client`); they reach the machine through the archive's own tunnel in
+user space, without root. [install.sh](install.sh) is the file the site
+serves. It:
 
 1. picks this platform's archive from this repository's GitHub release,
    `chutes-vms-<version>-<target>.tar.gz`;
@@ -248,8 +251,9 @@ target [standalone.json](standalone.json) names, it writes
 | Path | Contents |
 |---|---|
 | `bin/vms`, `bin/chutes` | POSIX sh launchers: the client's command (`chutes.cli`), run with the archive's Python and `-I`, so no Python variable or user site-packages from the environment applies |
+| `bin/vms-tunnel` | The client's WireGuard tunnel in user space (wireguard-go with its gVisor network stack: no root, no tun device), which `vms exec`, `vms cp`, `vms logs` and `chutes ssh` run as ssh's ProxyCommand; built from the SDK's `tunnel/` |
 | `python/` | CPython 3.12 from [python-build-standalone](https://github.com/astral-sh/python-build-standalone) (`install_only_stripped`), without its pip; its site-packages holds the client |
-| `BUILD.json` | The Python build, the program bundle's SHA-256, the SDK and chutes-attest commits, and every package with the SHA-256 of its wheel |
+| `BUILD.json` | The Python build, the program bundle's SHA-256, the SDK and chutes-attest commits, `vms-tunnel`'s SHA-256 and Go toolchain, and every package with the SHA-256 of its wheel |
 | `README.md` | What the archive is |
 
 standalone.py:
@@ -265,19 +269,26 @@ standalone.py:
   purelib and platlib files, and no two wheels may write the same path;
 - checks, for that platform's environment markers, that every requirement of
   every package is installed at an allowed version (what `pip check` checks);
+- builds `bin/vms-tunnel` for each platform from the `tunnel/` directory of
+  the SDK commit release.json pins, with the Go toolchain standalone.json pins
+  (`go`: go.dev's Linux x86-64 archive and its SHA-256): `go build -trimpath
+  -buildvcs=false -ldflags="-s -w -buildid="`, cgo off, `GOTOOLCHAIN=local`,
+  `GOFLAGS=-mod=readonly`, modules from proxy.golang.org checked against the
+  SDK's `tunnel/go.sum` and the Go checksum database;
 - writes a gzip-compressed POSIX tar: members in name order, owner 0, modes
   0755 or 0644, the time standalone.json pins, and a gzip header with no name
   and time 0. The same inputs give the same bytes for every platform, built
   on Linux x86-64;
 - runs the archive of the host's platform: `bin/vms --help`, `bin/chutes
-  --help`, the distributions against BUILD.json, the vms profile as
+  --help`, `bin/vms-tunnel version`, the distributions against BUILD.json, the vms profile as
   build_bundle.py checks it, and the binary modules' imports
   (`standalone.py check`).
 
 The archives need glibc 2.34 or later on Linux (the newest manylinux tag of a
 pinned wheel); install.sh pins that floor too.
 
-To move to a new Python build, set each target's `python` in standalone.json
+To move to a new Go release, set `go` in standalone.json (file name, URL and
+SHA-256 from https://go.dev/dl/). To move to a new Python build, set each target's `python` in standalone.json
 (file name, URL and SHA-256 from its python-build-standalone release). When
 release.json's runtime wheels change, pin the matching platform wheels:
 standalone.py names the distributions that are missing or at other versions.
@@ -287,8 +298,8 @@ pins.
 
 ## What the client checks
 
-Before `chutes connect` or `chutes ssh` sends a key or opens a WireGuard
-tunnel, the client verifies the machine with chutes-attest against the trust
+Before `vms exec`, `vms cp`, `vms logs`, `chutes connect` or `chutes ssh`
+sends a key or opens a WireGuard tunnel, the client verifies the machine with chutes-attest against the trust
 file `chutes trust save` wrote at review. The bundle's README.md and
 [chutesai/chutes-vm-sdk](https://github.com/chutesai/chutes-vm-sdk#verification)
 describe the checks and what a pass relies on.

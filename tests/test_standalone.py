@@ -118,6 +118,48 @@ def test_platform_wheels_must_be_the_x86_binary_wheels_at_their_versions(tmp_pat
                                             url=wheels[0]["url"].replace("macosx_11_0_arm64", "manylinux_2_17_x86_64")), "not a CPython 3.12 wheel")
 
 
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda go: go.update(url="https://example.com/" + go["filename"]),
+        lambda go: go.update(filename="go1.27.5.darwin-arm64.tar.gz", url="https://go.dev/dl/go1.27.5.darwin-arm64.tar.gz"),
+        lambda go: go.update(sha256="0" * 63),
+        lambda go: go.pop("sha256"),
+    ],
+    ids=["another host", "another platform", "short sha256", "no sha256"],
+)
+def test_the_go_toolchain_pin_is_go_dev_s_linux_archive(tmp_path, change):
+    module = load()
+    doc = json.loads((ROOT / "standalone.json").read_text())
+    change(doc["go"])
+    (tmp_path / "s.json").write_text(json.dumps(doc))
+    with pytest.raises(SystemExit, match="Go toolchain"):
+        module.load_standalone(tmp_path / "s.json")
+
+
+def test_go_builds_with_nothing_inherited(tmp_path, monkeypatch):
+    module = load()
+    monkeypatch.setenv("GOFLAGS", "-mod=mod")
+    monkeypatch.setenv("GOPROXY", "https://proxy.example")
+    seen = {target: module.go_env(tmp_path / "work", tmp_path / "cache", target) for target in module.GO_TARGETS}
+    assert {target: (env["GOOS"], env["GOARCH"]) for target, env in seen.items()} == {
+        "linux-x86_64": ("linux", "amd64"), "linux-aarch64": ("linux", "arm64"), "macos-arm64": ("darwin", "arm64"),
+    }
+    env = seen["macos-arm64"]
+    assert env["CGO_ENABLED"] == "0" and env["GOTOOLCHAIN"] == "local" and env["GOENV"] == "off"
+    assert env["GOFLAGS"] == "-mod=readonly -modcacherw" and env["GOPROXY"] == "https://proxy.golang.org"
+    assert env["GOSUMDB"] == "sum.golang.org" and env["PATH"].startswith(str(tmp_path / "work" / "go" / "go" / "bin"))
+    assert set(module.GO_TARGETS) == set(module.TARGETS)
+
+
+def test_every_archive_ships_the_tunnel(tmp_path):
+    module = load()
+    release = module.builder.load_release()
+    doc = module.load_standalone(release=release)
+    with pytest.raises(SystemExit, match="vms-tunnel"):
+        module.build_target(release, doc, "linux-x86_64", "0" * 64, {}, tmp_path, None)
+
+
 def test_a_version_naming_another_sdk_is_refused(tmp_path):
     module = load()
     doc = json.loads((ROOT / "standalone.json").read_text())

@@ -461,6 +461,11 @@ with sudo; it invokes sudo itself for wg-quick, and if your account needs a
 password for sudo, sudo asks for it in the terminal at the tunnel step. Use one
 tunnel at a time.
 
+This bundle has no `vms-tunnel`, the client's WireGuard tunnel in user space,
+so `chutes ssh` brings the tunnel up with wg-quick as above, and `chutes exec`,
+`chutes cp` and `chutes logs` need the self-contained client (`curl -fsSL
+{SITE}/install.sh | sh`), which ships it and needs no root.
+
 `chutes run IMAGE|OS` makes a container in one command: it reviews the
 configuration on the cheapest offer (or the one `--where`, `--tee`,
 `--region` or `--offer` names; `chutes offers` lists them), saves the review's

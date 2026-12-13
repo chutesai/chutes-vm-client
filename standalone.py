@@ -14,6 +14,12 @@ here, not by pip, and the archive has a fixed member order, owner, mode and time
 inputs always give the same bytes, for every target, on any Linux x86-64 host. ``build`` runs
 ``check`` on the archive for this host's platform.
 
+Each archive also holds ``bin/vms-tunnel``, the client's WireGuard tunnel in user space, built
+here from the ``tunnel/`` directory of the SDK commit release.json pins, with the Go toolchain
+standalone.json pins (its SHA-256) and the Go modules the SDK's ``tunnel/go.sum`` pins (Go checks
+every module against it): ``go build -trimpath`` without cgo, the same bytes on any Linux x86-64
+host.
+
 ``check`` unpacks one archive for this host's platform and runs its client: the commands, the
 distributions it holds and the vms profile, as build_bundle.py checks the program environment.
 ``sums`` writes DIR/SHA256SUMS. ``pins`` checks or rewrites the version and SHA-256 values
@@ -91,6 +97,13 @@ done
 root=$(cd "$(dirname "$self")/.." && pwd -P) || exit 1
 exec "$root/python/bin/python3.12" -I -c 'import sys; sys.argv[0] = "{command}"; from chutes.cli import app; sys.exit(app())' "$@"
 """
+# The Go toolchain: go.dev's Linux x86-64 archive of one release, and each target's GOOS/GOARCH.
+GO_FILE = re.compile(r"go1\.\d+(?:\.\d+)?\.linux-amd64\.tar\.gz")
+GO_DOWNLOADS = "https://go.dev/dl/"
+GO_TARGETS = {"linux-x86_64": ("linux", "amd64"), "linux-aarch64": ("linux", "arm64"), "macos-arm64": ("darwin", "arm64")}
+GO_PROXY = "https://proxy.golang.org"
+TUNNEL = "vms-tunnel"
+TUNNEL_SOURCES = ("go.mod", "go.sum", "main.go")
 INSTALL_PIN = re.compile(r"^(VERSION|GLIBC_MIN|SHA256_[a-z0-9_]+)=([^\n]*)$", re.MULTILINE)
 # python-build-standalone's Linux builds run on glibc 2.17 and later.
 PYTHON_GLIBC = (2, 17)
@@ -147,7 +160,15 @@ def load_standalone(path=STANDALONE, release=None):
     except (OSError, ValueError) as error:
         raise SystemExit(f"standalone.py refused: {path} is unreadable: {error}") from None
     require(isinstance(doc, dict) and doc.get("schema") == SCHEMA, f"{path} is not {SCHEMA}")
-    require(set(doc) == {"schema", "version", "source_date_epoch", "targets"}, f"{path} has other keys")
+    require(set(doc) == {"schema", "version", "source_date_epoch", "go", "targets"}, f"{path} has other keys")
+    go = doc["go"]
+    require(
+        isinstance(go, dict) and set(go) == {"filename", "url", "sha256"}
+        and isinstance(go["filename"], str) and GO_FILE.fullmatch(go["filename"]) is not None
+        and go["url"] == GO_DOWNLOADS + go["filename"]
+        and isinstance(go["sha256"], str) and re.fullmatch(r"[0-9a-f]{64}", go["sha256"]) is not None,
+        "the Go toolchain is not go.dev's Linux x86-64 archive with its SHA-256",
+    )
     release = builder.load_release() if release is None else release
     sdk_version = release["sdk"]["version"].replace("+", "-")
     version = doc["version"]
@@ -453,6 +474,7 @@ after checking its SHA-256; or unpack it anywhere and run `bin/vms`.
 | Path | Contents |
 |---|---|
 | `bin/vms`, `bin/chutes` | The client's command, run with `python/` and `-I` (no Python settings or user site-packages from the environment) |
+| `bin/vms-tunnel` | The client's WireGuard tunnel in user space (no root), built from the SDK's `tunnel/` with Go |
 | `python/` | CPython {python_version} (python-build-standalone {python_tag}) with the client's packages in its site-packages |
 | `BUILD.json` | The Python build, the program bundle and every package with the SHA-256 of its wheel |
 
@@ -494,8 +516,62 @@ def tar_gz(entries, epoch):
     return compressed.getvalue()
 
 
-def build_target(release, doc, target, bundle_sha256, bundle_wheels, cache):
-    """One target's archive, ``(filename, bytes)``."""
+def go_env(work, cache, target):
+    """The environment of ``go build`` for ``target``: nothing inherited, the pinned toolchain,
+    modules only from the Go module proxy and checked against go.sum and the checksum database,
+    no cgo, no Go environment file, no telemetry and no other toolchain."""
+    goos, goarch = GO_TARGETS[target]
+    return {
+        "PATH": f"{work / 'go' / 'go' / 'bin'}:/usr/bin:/bin",
+        "HOME": str(work / "home"),
+        "TMPDIR": str(work / "tmp"),
+        "LANG": "C.UTF-8",
+        "GOPATH": str(work / "gopath"),
+        "GOMODCACHE": str(Path(cache) / "go-mod"),
+        "GOCACHE": str(work / "gocache"),
+        "GOENV": "off",
+        "GOTELEMETRY": "off",
+        "GOTOOLCHAIN": "local",
+        "GOFLAGS": "-mod=readonly -modcacherw",
+        "GOPROXY": GO_PROXY,
+        "GOSUMDB": "sum.golang.org",
+        "CGO_ENABLED": "0",
+        "GOOS": goos,
+        "GOARCH": goarch,
+    }
+
+
+def build_tunnels(release, doc, targets, cache, work):
+    """``bin/vms-tunnel`` of each target, ``{target: bytes}``: the SDK commit release.json pins
+    (its ``tunnel/``), built with the pinned Go toolchain."""
+    work = Path(work)
+    for name in ("home", "tmp", "gopath", "gocache"):
+        (work / name).mkdir(parents=True, exist_ok=True)
+    go = doc["go"]
+    toolchain = recipe.fetch(go["url"], go["sha256"], Path(cache) / "go" / go["filename"])
+    recipe.extract(toolchain.read_bytes(), work / "go", prefix="go/")
+    source = work / "src-sdk"
+    recipe.source_tree(release, "sdk", source)
+    tunnel = source / "tunnel"
+    for name in TUNNEL_SOURCES:
+        require((tunnel / name).is_file(), f"the SDK commit {release['sdk']['commit']} has no tunnel/{name}")
+    built = {}
+    for target in targets:
+        out = work / "tunnel" / target / TUNNEL
+        command = ["go", "build", "-trimpath", "-buildvcs=false", "-ldflags=-s -w -buildid=", "-o", str(out), "."]
+        print("+", " ".join(command), f"({target})", flush=True)
+        subprocess.run(
+            [str(work / "go" / "go" / "bin" / "go"), *command[1:]], cwd=tunnel, env=go_env(work, cache, target),
+            check=True,
+        )
+        built[target] = out.read_bytes()
+        print(f"{sha256(built[target])}  {TUNNEL} ({target})", flush=True)
+    return built
+
+
+def build_target(release, doc, target, bundle_sha256, bundle_wheels, cache, tunnel=None):
+    """One target's archive, ``(filename, bytes)``; ``tunnel`` is its ``bin/vms-tunnel``."""
+    require(tunnel is not None, f"the {target} archive has no {TUNNEL}")
     python = doc["targets"][target]["python"]
     match = PYTHON_FILE.fullmatch(python["filename"])
     python_data = recipe.fetch(python["url"], python["sha256"], Path(cache) / "python" / python["filename"]).read_bytes()
@@ -517,6 +593,7 @@ def build_target(release, doc, target, bundle_sha256, bundle_wheels, cache):
     require(distributions["chutes"][0] == release["sdk"]["version"], "the SDK is not release.json's version")
     for command in COMMANDS:
         entries[f"bin/{command}"] = ("file", LAUNCHER.format(command=command).encode(), 0o755)
+    entries[f"bin/{TUNNEL}"] = ("file", tunnel, 0o755)
     info = {
         "schema": BUILD_SCHEMA,
         "name": NAME,
@@ -528,6 +605,8 @@ def build_target(release, doc, target, bundle_sha256, bundle_wheels, cache):
         "program_bundle": {"filename": builder.FILENAME, "sha256": bundle_sha256},
         "sdk": {"version": release["sdk"]["version"], "commit": release["sdk"]["commit"]},
         "chutes_attest": {"version": release["chutes_attest"]["version"], "commit": release["chutes_attest"]["commit"]},
+        "tunnel": {"path": f"bin/{TUNNEL}", "sha256": sha256(tunnel), "source": "chutes-vm-sdk tunnel/",
+                   "go": doc["go"]["filename"], "go_sha256": doc["go"]["sha256"]},
         "packages": sorted(packages, key=lambda p: builder.normalized(p["name"])),
     }
     entries["BUILD.json"] = ("file", (json.dumps(info, indent=2) + "\n").encode(), 0o644)
@@ -571,6 +650,9 @@ def check_archive(path, work):
         answer = run([root / "bin" / command, "--help"], env)
         require(answer.returncode == 0 and f"Usage: {command} " in answer.stdout,
                 f"bin/{command} --help failed: {answer.returncode} {answer.stdout[-400:]} {answer.stderr[-400:]}")
+    answer = run([root / "bin" / TUNNEL, "version"], env)
+    require(answer.returncode == 0 and answer.stdout.startswith(f"{TUNNEL} 1 ("),
+            f"bin/{TUNNEL} version failed: {answer.returncode} {answer.stdout[-400:]} {answer.stderr[-400:]}")
     python = root / "python" / "bin" / "python3.12"
 
     def facts(code):
@@ -595,7 +677,7 @@ def check_archive(path, work):
         "import json, chutes.cli, chutes_attest, dcap_qvl, cryptography.hazmat.bindings._rust, "
         "pydantic_core, orjson, aiohttp, ssl; print(json.dumps(ssl.OPENSSL_VERSION))"
     )
-    print(f"checked {path.name}: both commands, {len(found)} distributions, the vms profile ({imports})")
+    print(f"checked {path.name}: both commands, {TUNNEL}, {len(found)} distributions, the vms profile ({imports})")
 
 
 def build(arguments):
@@ -607,10 +689,11 @@ def build(arguments):
     targets = arguments.target or sorted(doc["targets"])
     require(set(targets) <= set(doc["targets"]), f"standalone.json has no target {sorted(set(targets) - set(doc['targets']))}")
     bundle_sha256, bundle_wheels = read_bundle(arguments.bundle, release)
+    tunnels = build_tunnels(release, doc, targets, cache, work / "go-build")
     out.mkdir(parents=True, exist_ok=True)
     written = []
     for target in targets:
-        filename, data = build_target(release, doc, target, bundle_sha256, bundle_wheels, cache)
+        filename, data = build_target(release, doc, target, bundle_sha256, bundle_wheels, cache, tunnels[target])
         (out / filename).write_bytes(data)
         written.append(out / filename)
         print(f"{sha256(data)}  {filename} ({len(data)} bytes)", flush=True)

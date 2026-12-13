@@ -1,6 +1,6 @@
 {
   "schema": "chutes.vm-client-standalone.v1",
-  "version": "0.7.1-vms.3",
+  "version": "0.7.1-vms.4",
   "source_date_epoch": 1797120000,
   "targets": {
     "linux-x86_64": {

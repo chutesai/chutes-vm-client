@@ -133,6 +133,11 @@
           "sha256": "f5944147501ef53a083e33a885769844eb193e82899620e3464200ba79c4381a"
         },
         {
+          "filename": "rpds_py-2026.9.1-cp312-cp312-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/42/ff/bf7d54f362748fd6a49277b9d6531c394074110fedf50ad791ec59133fbb/rpds_py-2026.9.1-cp312-cp312-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+          "sha256": "2693b2728bbcc48d09a981a356954b0c47c53ff25b545856f28a889ea619f69a"
+        },
+        {
           "filename": "setproctitle-1.3.7-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
           "url": "https://files.pythonhosted.org/packages/50/22/cee06af4ffcfb0e8aba047bd44f5262e644199ae7527ae2c1f672b86495c/setproctitle-1.3.7-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
           "sha256": "6915964a6dda07920a1159321dcd6d94fc7fc526f815ca08a8063aeca3c204f1"
@@ -275,6 +280,11 @@
           "filename": "rbcl-1.1.2-cp312-abi3-macosx_11_0_arm64.whl",
           "url": "https://files.pythonhosted.org/packages/6d/1f/4d2bdbb496869eca1a2049b46c915d1d1899ca49265e183439f110527b62/rbcl-1.1.2-cp312-abi3-macosx_11_0_arm64.whl",
           "sha256": "5511ac07cb88a643863c03256f0fa5322dbe54704cce2a961f872bb7202ebc98"
+        },
+        {
+          "filename": "rpds_py-2026.9.1-cp312-cp312-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/90/81/ac6a0d064982251856ce009c9e1dd51a34110b3c055aa7d1aad18b4899a3/rpds_py-2026.9.1-cp312-cp312-macosx_11_0_arm64.whl",
+          "sha256": "e21c1429e205828ea886a2293a4a2c8e01f4c25d9893ca330e97a6cf73f52e7b"
         },
         {
           "filename": "setproctitle-1.3.7-cp312-cp312-macosx_11_0_arm64.whl",

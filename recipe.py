@@ -31,6 +31,8 @@ USER_AGENT = "chutes-vm-client-recipe"
 # `git archive` writes.
 GIT = ("git", "-c", "core.autocrlf=false", "-c", "tar.umask=0002")
 GIT_ENV = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+# The SDK's extra the program environment installs: vms mcp's MCP Python SDK.
+SDK_EXTRA = "mcp"
 # The submodule of each source release.json pins, by its release.json key.
 SUBMODULES = {"sdk": "external/chutes-vm-sdk", "chutes_attest": "external/chutes-attest"}
 
@@ -262,7 +264,8 @@ def build(arguments):
     )
     check_wheel(work / "wheels/sdk", sdk)
 
-    # The program environment: the bundle's wheels, installed offline.
+    # The program environment: the bundle's wheels, installed offline. The SDK goes in with its
+    # "mcp" extra (vms mcp: the MCP Python SDK, among the pinned runtime wheels).
     run(
         [sys.executable, "-I", HERE / "build_bundle.py", "--write-site-wheel", work / "site-wheel"],
         work,
@@ -271,7 +274,7 @@ def build(arguments):
     run([sys.executable, "-m", "venv", env], work)
     run(
         [env / "bin/python", "-m", "pip", "install", "--quiet", "--no-index", "--find-links",
-         work / "runtime-wheels", work / "wheels/sdk" / sdk["wheel"],
+         work / "runtime-wheels", f"{work / 'wheels/sdk' / sdk['wheel']}[{SDK_EXTRA}]",
          work / "wheels/attest" / attest["wheel"], pypi / dcap["filename"],
          *sorted((work / "site-wheel").iterdir())],
         work,

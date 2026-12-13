@@ -515,6 +515,14 @@ every connection:
 The SDK's docs/agents.md describes the result and error objects and every
 code.
 
+For coding agents, `chutes mcp` serves these commands as MCP tools on standard
+input and output (for Claude Code: `claude mcp add vms -- "{VENV}/bin/vms"
+mcp`): each tool runs on this computer with its key and trust files and
+answers what the command prints with `--json`, and a tool that stops or
+deletes sends nothing without `confirm: true`. `chutes skill install` writes
+the vms skill (SKILL.md) for Claude Code and Codex, and `chutes docs` prints
+the documentation without a network. The SDK's docs/mcp.md describes them.
+
 ## What it checks
 
 Under the `vms` profile the client uses the site keys built into it: the site

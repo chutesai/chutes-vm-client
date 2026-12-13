@@ -92,7 +92,11 @@ in one command), trust files, `chutes connect`, `chutes ssh` and the contract
 for scripts and agents (every command takes `--json`, exit codes name the kind
 of failure, and no prompt waits when a flag gives its answer), which
 [chutesai/chutes-vm-sdk's docs/agents.md](https://github.com/chutesai/chutes-vm-sdk/blob/main/docs/agents.md)
-describes in full. `chutes doctor` checks the computer first.
+describes in full. `chutes doctor` checks the computer first. For coding agents,
+`chutes mcp` serves the commands as MCP tools on standard input and output,
+`chutes skill install` writes the vms skill for Claude Code and Codex, and
+`chutes docs` prints the documentation offline
+([docs/mcp.md](https://github.com/chutesai/chutes-vm-sdk/blob/main/docs/mcp.md)).
 
 ## Verify the download
 

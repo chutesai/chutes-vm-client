@@ -328,6 +328,9 @@ def test_the_readme_is_the_sites():
     ]
     assert "`$HOME/.venvs/chutes-vms-program/bin/vms`" in flat
     assert "The SDK's docs/agents.md describes the result and error objects" in flat
+    # For coding agents: the MCP server, the skill and the docs offline.
+    assert 'claude mcp add vms -- "$HOME/.venvs/chutes-vms-program/bin/vms" mcp' in flat
+    assert "`chutes skill install`" in flat and "`chutes docs`" in flat and "The SDK's docs/mcp.md" in flat
     assert (
         '"$HOME/.venvs/chutes-vms-program/bin/python" -m pip install --require-hashes '
         "--only-binary=:all: --no-deps -r requirements.txt"

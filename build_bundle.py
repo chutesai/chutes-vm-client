@@ -468,6 +468,31 @@ ssh -i ~/.chutes/profiles/vms.ssh-ed25519 -o IdentitiesOnly=yes -p 2202 \\
   chutes@TUNNEL_IP
 ```
 
+## Scripts and agents
+
+The same command is also installed as `{VENV}/bin/vms`. Every command
+takes `--json`: standard output then carries one JSON result document, text
+for people goes to standard error, and a failure's error object (its `code`,
+`message`, `retryable`, `http_status` and `exit_code`) is the last line of
+standard error. Exit codes name the kind of failure: 2 usage, 3 not signed in,
+4 not permitted, 5 not found, 6 conflict, 7 funds, 8 wait timed out, 9 no
+capacity, 10 verification failed, 11 rate limited, 12 platform or network
+error, 1 any other. No prompt waits when a flag gives its answer: `--yes` (or
+`CHUTES_VMS_YES=1`) for confirmations, `--passphrase-file` or
+`--passphrase-fd` for passphrases, `--phrase-file` or `--phrase-out` for
+phrases; without a terminal and without the flag a command exits 2 at once.
+A rate-limited read is sent again after the site's Retry-After, within
+`CHUTES_VMS_RETRY_WAIT` seconds (300 by default). `chutes doctor` checks
+this computer first; verification stays on for every connection:
+
+```sh
+"{VENV}/bin/chutes" doctor --json
+"{VENV}/bin/chutes" volume list --json
+```
+
+The SDK's docs/agents.md describes the result and error objects and every
+code.
+
 ## What it checks
 
 Under the `vms` profile the client uses the site keys built into it: the site

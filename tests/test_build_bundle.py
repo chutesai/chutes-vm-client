@@ -318,8 +318,12 @@ def test_the_readme_is_the_sites():
         f"{COMMAND} ssh --job JOB_UUID --trust-file ~/.chutes/trust/JOB_UUID.json",
         f"{COMMAND} connect --iface chutes0 --down",
         f"{COMMAND} auth logout",
+        f"{COMMAND} doctor --json",
+        f"{COMMAND} volume list --json",
         f"{COMMAND} vm image import ./disk.img --name my-image",
     ]
+    assert "`$HOME/.venvs/chutes-vms-program/bin/vms`" in flat
+    assert "The SDK's docs/agents.md describes the result and error objects" in flat
     assert (
         '"$HOME/.venvs/chutes-vms-program/bin/python" -m pip install --require-hashes '
         "--only-binary=:all: --no-deps -r requirements.txt"

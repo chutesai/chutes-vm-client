@@ -1,6 +1,6 @@
 {
   "schema": "chutes.vm-client-standalone.v1",
-  "version": "0.7.1-vms.8",
+  "version": "0.7.1-vms.9",
   "source_date_epoch": 1797120000,
   "go": {
     "filename": "go1.27.5.linux-amd64.tar.gz",

@@ -1,7 +1,7 @@
 # chutes-vm-client
 
 This repository builds the vms.chutes.ai client from public sources: the
-program bundle the site serves, `chutes-vms-program-cli.zip` (the `chutes` CLI
+program bundle the site serves, `chutes-vms-program-cli.zip` (the `vms` command
 with the verifier), and the self-contained archives `install.sh` installs,
 which carry the same client with its own Python. Anyone can run the build and
 compare its output with a download byte for byte.
@@ -11,7 +11,7 @@ own README, the build record and the checksums:
 
 | File | What it is |
 |---|---|
-| `chutes-<version>-py3-none-any.whl` | The Chutes SDK and its `chutes` command, built from [chutesai/chutes-vm-sdk](https://github.com/chutesai/chutes-vm-sdk) |
+| `chutes-<version>-py3-none-any.whl` | The Chutes SDK and its `vms` command, built from [chutesai/chutes-vm-sdk](https://github.com/chutesai/chutes-vm-sdk) |
 | `chutes_attest-<version>-py3-none-any.whl` | The attestation verifier, built from [chutesai/chutes-attest](https://github.com/chutesai/chutes-attest) |
 | `dcap_qvl-<version>-...whl` | The Intel DCAP quote verification library chutes-attest uses, from PyPI |
 | `chutes_site_vms-1.0.0-py3-none-any.whl` | The site marker: no code, one entry point that makes `vms` the client's default profile |
@@ -42,7 +42,7 @@ curl -fsSL https://vms.chutes.ai/install.sh | sh
 This installs the `vms` command on Linux x86-64 or arm64 with glibc 2.34 or
 later (Ubuntu 22.04, Debian 12, Fedora 36, RHEL 9 and later) and on macOS on
 Apple silicon, with no system packages and no sudo. `vms exec`, `vms cp`,
-`vms logs` and `chutes ssh` also run OpenSSH's `ssh` client (Debian and Ubuntu:
+`vms logs` and `vms ssh` also run OpenSSH's `ssh` client (Debian and Ubuntu:
 `openssh-client`); they reach the machine through the archive's own tunnel in
 user space, without root. [install.sh](install.sh) is the file the site
 serves. It:
@@ -51,11 +51,10 @@ serves. It:
    `chutes-vms-<version>-<target>.tar.gz`;
 2. checks its SHA-256 against the value install.sh pins for that release, and
    stops before anything in it runs when they differ;
-3. unpacks it into `~/.chutes-vms` and links `~/.local/bin/vms`, and
-   `~/.local/bin/chutes` (the client's earlier name, which the site's pages
-   use in commands) unless another program has that name, adding that
-   directory to PATH in the shell's startup file when it is missing (unless
-   `--no-modify-path`);
+3. unpacks it into `~/.chutes-vms` and links `~/.local/bin/vms` (and
+   `~/.local/bin/chutes` for older scripts, unless another program has that
+   name), adding that directory to PATH in the shell's startup file when it
+   is missing (unless `--no-modify-path`);
 4. runs `vms doctor`.
 
 Run again, it keeps an installed release and repairs the link (`--force`
@@ -64,9 +63,7 @@ the PATH line, and keeps `~/.chutes` (trust files, keys and sign-in).
 `CHUTES_VMS_INSTALL_DIR` and `CHUTES_VMS_BIN_DIR` move the two directories,
 and `CHUTES_VMS_DOWNLOAD` takes the archive from another https:// URL or a
 local directory; the pinned SHA-256 is checked all the same. install.sh never
-replaces a `vms` or `chutes` file it did not link: it stops for `vms`, and
-leaves another program's `chutes` in place (the client is then
-`~/.chutes-vms/current/bin/chutes`, or `vms`).
+replaces a file it did not link: it stops when another program has `vms`.
 
 ### From the program bundle
 
@@ -88,17 +85,17 @@ python3.12 -m venv "$HOME/.venvs/chutes-vms-program"
 Other Linux x86-64 systems need CPython 3.12 with its venv module and the same
 tools from their own packages. pip installs only the listed files, each only if
 its SHA-256 matches. Use the pip that comes with Python 3.12, without upgrading
-it. The client's command is `$HOME/.venvs/chutes-vms-program/bin/chutes`, also
-installed as `vms`. The bundle's own README.md covers sign-in (a vms API key
-by device login, or `CHUTES_VMS_API_KEY`), `chutes run` (a verified container
-in one command), trust files, `chutes connect`, `chutes ssh` and the contract
+it. The client's command is `$HOME/.venvs/chutes-vms-program/bin/vms`. The
+bundle's own README.md covers sign-in (a vms API key
+by device login, or `CHUTES_VMS_API_KEY`), `vms run` (a verified container
+in one command), trust files, `vms connect`, `vms ssh` and the contract
 for scripts and agents (every command takes `--json`, exit codes name the kind
 of failure, and no prompt waits when a flag gives its answer), which
 [chutesai/chutes-vm-sdk's docs/agents.md](https://github.com/chutesai/chutes-vm-sdk/blob/main/docs/agents.md)
-describes in full. `chutes doctor` checks the computer first. For coding agents,
-`chutes mcp` serves the commands as MCP tools on standard input and output,
-`chutes skill install` writes the vms skill for Claude Code and Codex, and
-`chutes docs` prints the documentation offline
+describes in full. `vms doctor` checks the computer first. For coding agents,
+`vms mcp` serves the commands as MCP tools on standard input and output,
+`vms skill install` writes the vms skill for Claude Code and Codex, and
+`vms docs` prints the documentation offline
 ([docs/mcp.md](https://github.com/chutesai/chutes-vm-sdk/blob/main/docs/mcp.md)).
 
 ## Verify the download
@@ -251,7 +248,7 @@ target [standalone.json](standalone.json) names, it writes
 | Path | Contents |
 |---|---|
 | `bin/vms`, `bin/chutes` | POSIX sh launchers: the client's command (`chutes.cli`), run with the archive's Python and `-I`, so no Python variable or user site-packages from the environment applies |
-| `bin/vms-tunnel` | The client's WireGuard tunnel in user space (wireguard-go with its gVisor network stack: no root, no tun device), which `vms exec`, `vms cp`, `vms logs` and `chutes ssh` run as ssh's ProxyCommand; built from the SDK's `tunnel/` |
+| `bin/vms-tunnel` | The client's WireGuard tunnel in user space (wireguard-go with its gVisor network stack: no root, no tun device), which `vms exec`, `vms cp`, `vms logs` and `vms ssh` run as ssh's ProxyCommand; built from the SDK's `tunnel/` |
 | `python/` | CPython 3.12 from [python-build-standalone](https://github.com/astral-sh/python-build-standalone) (`install_only_stripped`), without its pip; its site-packages holds the client |
 | `BUILD.json` | The Python build, the program bundle's SHA-256, the SDK and chutes-attest commits, `vms-tunnel`'s SHA-256 and Go toolchain, and every package with the SHA-256 of its wheel |
 | `README.md` | What the archive is |
@@ -298,9 +295,9 @@ pins.
 
 ## What the client checks
 
-Before `vms exec`, `vms cp`, `vms logs`, `chutes connect` or `chutes ssh`
+Before `vms exec`, `vms cp`, `vms logs`, `vms connect` or `vms ssh`
 sends a key or opens a WireGuard tunnel, the client verifies the machine with chutes-attest against the trust
-file `chutes trust save` wrote at review. The bundle's README.md and
+file `vms trust save` wrote at review. The bundle's README.md and
 [chutesai/chutes-vm-sdk](https://github.com/chutesai/chutes-vm-sdk#verification)
 describe the checks and what a pass relies on.
 
@@ -309,7 +306,7 @@ describe the checks and what a pass relies on.
 The Chutes validator adds one layer, the Chutes runtime bundle, to every
 container image it runs. For encrypted images the client pins that layer in
 `chutes/entrypoint/runtime_bundle_pins.json` inside the SDK wheel:
-`chutes image upload` and `chutes image unlock` refuse an image whose final
+`vms image upload` and `vms image unlock` refuse an image whose final
 manifest or configuration adds anything else. The pin the client carries is
 the `vms` entry of that file:
 

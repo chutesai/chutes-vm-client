@@ -35,9 +35,9 @@
     "wheel": "chutes_attest-0.13.0-py3-none-any.whl",
     "sha256": "e12e923a7f35d78018750a1b2cf7957ce46c1c185cf253b4c024d7f4241af1db",
     "build_tool": {
-      "filename": "poetry_core-2.4.1-py3-none-any.whl",
-      "url": "https://files.pythonhosted.org/packages/50/36/e0703d73bc9f89b95014173c9c7754816630a3282f2727637de5b076e5e4/poetry_core-2.4.1-py3-none-any.whl",
-      "sha256": "acf06f9537cd2625bdaec926d95d90b557ba15353bc71d27a3a8a441042b5316"
+      "filename": "poetry_core-2.5.0-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/b7/25/7ed0a2ea4fe12f7fd0394387b5debbcd6fdbd06e5ac9daab96ba11471da8/poetry_core-2.5.0-py3-none-any.whl",
+      "sha256": "98ee465b66f7e14bb9fbe68fb5e00d0cff184f036993ec94610ae4b5612f3add"
     }
   },
   "dcap_qvl": {

@@ -21,9 +21,9 @@ set -eu
 
 VERSION=0.7.1-vms.12
 GLIBC_MIN=2.34
-SHA256_linux_x86_64=8bbdace44407c9f3178bdc2adda86a5b1598baae60d356cd498f46e39e81b676
-SHA256_linux_aarch64=8766def63dce7ffcc962cdaf1b65921831b8804ae78779818a845642560f3992
-SHA256_macos_arm64=1ea6359c7a78380009d1d15ab52c6fe74731b72c999d72f9d856a3fbaa4aeab1
+SHA256_linux_x86_64=3d422b50171c5d367213565050375cabd01b590863238045072efecec7b578e4
+SHA256_linux_aarch64=68aaee2f854ece32293be9873ca8406d17cbf166cbac837dc0b760204f1cc582
+SHA256_macos_arm64=37c79d276b6897151fcd688fac0103272e35866295f55fd51dd6d88a96d80201
 RELEASES=https://github.com/chutesai/chutes-vm-client/releases/download
 MARKER='# added by the vms.chutes.ai installer'
 

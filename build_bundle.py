@@ -473,7 +473,17 @@ trust file, launches, waits until the container runs and verifies it once.
 It accepts the reviewed price and base-image policy without asking and names
 both in its result; `--policy-sha256` pins a Traditional Cloud offer's policy.
 `chutes ps`, `get`, `wait`, `stop`, `start`, `rm` and `verify` manage what it
-made, and `chutes vm create` makes and unlocks an owner VM. For a deployment
+made, and `chutes vm create` makes and unlocks an owner VM.
+
+`chutes offers --kind gpu` lists GPUs by the hour with their price and whether
+they are free. `chutes run pytorch --gpu h200 --ttl 3h` takes one for a container
+and `chutes vm create --gpu h200` for a VM; without `--gpu` no command takes a
+GPU. Before it orders, the command names the most the chosen time can cost, and
+the rental ends by itself after `--ttl`. The client asks NVIDIA's attestation
+service about the machine's GPUs, so this computer needs HTTPS to
+nras.attestation.nvidia.com.
+
+For a deployment
 you review on the site, run `chutes trust save` before you deploy it (the
 review shows its id); it prints the trust file it wrote, named after the
 job's id. With this profile, `chutes connect` and `chutes ssh` use the
@@ -524,7 +534,8 @@ For coding agents, `chutes mcp` serves these commands as MCP tools on standard
 input and output (for Claude Code: `claude mcp add vms -- "{VENV}/bin/vms"
 mcp`): each tool runs on this computer with its key and trust files and
 answers what the command prints with `--json`, and a tool that stops or
-deletes sends nothing without `confirm: true`. `chutes skill install` writes
+deletes, or that orders GPUs, sends nothing without `confirm: true`; an order
+of GPUs is answered with its price first. `chutes skill install` writes
 the vms skill (SKILL.md) for Claude Code and Codex, and `chutes docs` prints
 the documentation without a network. The SDK's docs/mcp.md describes them.
 
@@ -548,7 +559,14 @@ images whose measurements that receipt signs. Only then does it write the trust
 file, once, in ~/.chutes/trust/ (a mode 0600 file in a mode 0700 directory) and
 confirm it to the website, which refuses the launch until then.
 
-Connecting to the job needs that trust file: the signed base-image reference
+A container with a public image on a GPU machine has no trust file: the client
+verifies its machine against the reference Chutes signs and publishes for the
+machine's image, with fresh evidence from the processor and from NVIDIA for the
+GPUs, and the reference has to name as many GPUs as you ordered. Which machine
+runs the container comes from the website, and the evidence does not name the
+container's image.
+
+Connecting to any other job needs that trust file: the signed base-image reference
 and the launch record (job, container image digest, code hash, owner, and the
 machine offer's confidential-computing type and zone) as Chutes showed them at
 that review, and for a bare-metal job the release receipt and the anchors; the

@@ -4,10 +4,10 @@
   "platform": "linux-x86_64",
   "sdk": {
     "repository": "https://github.com/chutesai/chutes-vm-sdk",
-    "commit": "66a6cde98ff4d5529a76422afd769895833e2be8",
-    "version": "0.7.1+vms.11",
-    "wheel": "chutes-0.7.1+vms.11-py3-none-any.whl",
-    "sha256": "7e61b096a3210f450687700596c3316a3d07074690f92a0d8ee30dd36d4a5399",
+    "commit": "159f2146059f841a94513e7a6b91f7ea104d7179",
+    "version": "0.7.1+vms.12",
+    "wheel": "chutes-0.7.1+vms.12-py3-none-any.whl",
+    "sha256": "d08f8ea57b5acf307d67606cb49900f984d33178b56c879e54cf3e8f8d4d716f",
     "capabilities": [
       "owner-vm/v2",
       "pool-receipt-log/v1",
@@ -18,7 +18,8 @@
       "tdx-vm-endpoint/v1",
       "owner-volume-keys/v1",
       "key-vault-volumes/v1",
-      "runtime-events/v1"
+      "runtime-events/v1",
+      "gpu-vms/v1"
     ],
     "build_tool": {
       "filename": "setuptools-84.0.0-py3-none-any.whl",
@@ -28,11 +29,11 @@
   },
   "chutes_attest": {
     "repository": "https://github.com/chutesai/chutes-attest",
-    "commit": "fad598f261c03c30e8add09e9eb909c9251fbc17",
-    "version": "0.9.0",
-    "source_date_epoch": 1796957392,
-    "wheel": "chutes_attest-0.9.0-py3-none-any.whl",
-    "sha256": "4cdee4156d2c16f2a4beed258821830e5995bf46829e7c3dcf0a70a8376f5c18",
+    "commit": "deed6720e8ecb544d855cff14b1bb5fe17974a00",
+    "version": "0.13.0",
+    "source_date_epoch": 1798224985,
+    "wheel": "chutes_attest-0.13.0-py3-none-any.whl",
+    "sha256": "e12e923a7f35d78018750a1b2cf7957ce46c1c185cf253b4c024d7f4241af1db",
     "build_tool": {
       "filename": "poetry_core-2.4.1-py3-none-any.whl",
       "url": "https://files.pythonhosted.org/packages/50/36/e0703d73bc9f89b95014173c9c7754816630a3282f2727637de5b076e5e4/poetry_core-2.4.1-py3-none-any.whl",

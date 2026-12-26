@@ -477,11 +477,13 @@ made, and `chutes vm create` makes and unlocks an owner VM.
 
 `chutes offers --kind gpu` lists GPUs by the hour with their price and whether
 they are free. `chutes run pytorch --gpu h200 --ttl 3h` takes one for a container
-and `chutes vm create --gpu h200 --ttl 3h --backup-dir DIR` for a VM. Without
-`--gpu` neither takes a GPU; `chutes vm start` takes a stopped VM's GPUs again.
-Before it orders, the command names the most the chosen time can cost. The rental
-ends by itself after `--ttl`, or after 24 hours without it. A VM's disk costs on
-its own after the stop and is erased a day later. The client asks NVIDIA's attestation
+(add `--root` and `--egress` for root and internet access in it) and, while the
+list has a size for a VM, `chutes vm create --gpu h200 --ttl 3h --backup-dir DIR`
+for a VM. Without `--gpu` neither takes a GPU; `chutes vm start` takes a stopped
+VM's GPUs again. Before it orders, the command shows the site's notice, if there is
+one, and the most the chosen time can cost. The rental ends by itself after `--ttl`,
+or after 24 hours without it. A VM's disk costs on its own after the stop, and a day
+later the VM and everything on it are deleted. The client asks NVIDIA's attestation
 service about the machine's GPUs, so this computer needs HTTPS to
 nras.attestation.nvidia.com.
 

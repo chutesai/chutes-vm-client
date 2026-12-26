@@ -4,10 +4,10 @@
   "platform": "linux-x86_64",
   "sdk": {
     "repository": "https://github.com/chutesai/chutes-vm-sdk",
-    "commit": "e15652d3977a239840e8c8f386de52ed414fadfd",
-    "version": "0.7.1+vms.13",
-    "wheel": "chutes-0.7.1+vms.13-py3-none-any.whl",
-    "sha256": "7a5046d517878dec608c5a2c2391d8e685706fca85ef14c462cf90c297c33306",
+    "commit": "39c874db01e6c4f767e8a0f39e0dc5773156611c",
+    "version": "0.7.1+vms.14",
+    "wheel": "chutes-0.7.1+vms.14-py3-none-any.whl",
+    "sha256": "11a723962f73f98dc3776762e91618df4ce7ac7bcc8e34ce7f4eb89f7159818b",
     "capabilities": [
       "owner-vm/v2",
       "pool-receipt-log/v1",
@@ -19,7 +19,8 @@
       "owner-volume-keys/v1",
       "key-vault-volumes/v1",
       "runtime-events/v1",
-      "gpu-vms/v1"
+      "gpu-vms/v1",
+      "rental-notice/v1"
     ],
     "build_tool": {
       "filename": "setuptools-84.0.0-py3-none-any.whl",

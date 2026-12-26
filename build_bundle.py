@@ -472,14 +472,16 @@ configuration on the cheapest offer (or the one `--where`, `--tee`,
 trust file, launches, waits until the container runs and verifies it once.
 It accepts the reviewed price and base-image policy without asking and names
 both in its result; `--policy-sha256` pins a Traditional Cloud offer's policy.
+The container has internet access unless you pass `--no-egress`, and root where
+the site says so unless you pass `--no-root`; the command prints both before it
+orders, and neither can be changed later. An isolated endpoint has neither.
 `chutes ps`, `get`, `wait`, `stop`, `start`, `rm` and `verify` manage what it
 made, and `chutes vm create` makes and unlocks an owner VM.
 
 `chutes offers --kind gpu` lists GPUs by the hour with their price and whether
 they are free. `chutes run pytorch --gpu h200 --ttl 3h` takes one for a container
-(add `--root` and `--egress` for root and internet access in it) and, while the
-list has a size for a VM, `chutes vm create --gpu h200 --ttl 3h --backup-dir DIR`
-for a VM. Without `--gpu` neither takes a GPU; `chutes vm start` takes a stopped
+and, while the list has a size for a VM, `chutes vm create --gpu h200 --ttl 3h
+--backup-dir DIR` for a VM. Without `--gpu` neither takes a GPU; `chutes vm start` takes a stopped
 VM's GPUs again. Before it orders, the command shows the site's notice, if there is
 one, and the most the chosen time can cost. The rental ends by itself after `--ttl`,
 or after 24 hours without it. A VM's disk costs on its own after the stop, and a day

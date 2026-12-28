@@ -4,10 +4,10 @@
   "platform": "linux-x86_64",
   "sdk": {
     "repository": "https://github.com/chutesai/chutes-vm-sdk",
-    "commit": "8536836d6b3ba0fd4fea37cca6e14a492de25576",
+    "commit": "2fc2fdae1b386dcdf4a82c6c2e961b7a6d6a8b17",
     "version": "0.7.1+vms.18",
     "wheel": "chutes-0.7.1+vms.18-py3-none-any.whl",
-    "sha256": "42643d96e98a0e691cc1cabbc22a0ee392c6696c2a5c967146c96f0feb017957",
+    "sha256": "b2c21b0bfcad70b7f3f9a301e7d80a726c459de4241db3f625c909a72646ea5e",
     "capabilities": [
       "owner-vm/v2",
       "pool-receipt-log/v1",

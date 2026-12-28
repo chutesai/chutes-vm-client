@@ -19,11 +19,11 @@
 # all the same).
 set -eu
 
-VERSION=0.7.1-vms.18
+VERSION=0.7.1-vms.19
 GLIBC_MIN=2.34
-SHA256_linux_x86_64=07545c7398506328e2c8af561509248d35ec954dd691e45266c62d04905f651c
-SHA256_linux_aarch64=f26d7178b86ab085ce0383f6292091c4b7e0340eee3d2d9ec77bdf765b456360
-SHA256_macos_arm64=d598cbccab8536397810dac7b39b545f44c1419c3744ecfb4535387668ea1ff3
+SHA256_linux_x86_64=00f60777bbbf1d7ac929bbbae2f800577dbf33d78ad42ff88d29e4f921b28472
+SHA256_linux_aarch64=1400d775106f441a25307a4451407bca8a23a6d07a49d5ad7fab126d5191b136
+SHA256_macos_arm64=1b503a00ab7f234bdb69fa28adbacd3df1f30330825091bb78aa2613d8aa8ce0
 RELEASES=https://github.com/chutesai/chutes-vm-client/releases/download
 MARKER='# added by the vms.chutes.ai installer'
 

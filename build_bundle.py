@@ -568,8 +568,8 @@ confirm it to the website, which refuses the launch until then.
 A container with a public image on a GPU machine has no trust file: the client
 verifies its machine against the reference Chutes signs and publishes for the
 machine's image, with fresh evidence from the processor and from NVIDIA for the
-GPUs, and the reference has to name as many GPUs as you ordered. Which machine
-runs the container comes from the website, and the evidence does not name the
+GPUs, and the reference has to name the GPUs you ordered, by type and number. Which
+machine runs the container comes from the website, and the evidence does not name the
 container's image.
 
 Connecting to any other job needs that trust file: the signed base-image reference
